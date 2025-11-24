@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Cálculos Financeiros</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilização para a tabela de resultados, garantindo boa visualização em telas pequenas */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* NOVO: Aplica bordas completas a todas as células em Grey11 */
+        th, td {
+            min-width: 120px;
+            padding: 8px 12px;
+            text-align: right;
+            border: 1px solid #1C1C1C; /* Aplica todas as bordas na cor Grey11 */
+            /* Padroniza o tamanho da fonte da tabela para text-sm */
+            font-size: 0.875rem; /* text-sm */
+        }
+        
+        /* NOVO: Configura a tabela para ter bordas colapsadas e a borda externa em Grey11 */
+        #simulationTable {
+            border-collapse: collapse; 
+            border: 1px solid #1C1C1C; /* Borda externa da tabela */
+        }
+        
+        th {
+            text-align: center;
+            /* Cor WhiteSmoke definida para o cabeçalho */
+            background-color: #F5F5F5; 
+            font-weight: 600;
+            color: #1f2937;
+            position: sticky;
+            top: 0;
+        }
+        td:first-child, th:first-child {
+            min-width: 90px;
+            text-align: center;
+        }
+        
+        /* Gainsboro para as colunas de valor do Cálculo Original */
+        .original-col {
+            background-color: #DCDCDC; /* Gainsboro */
+        }
+        
+        /* LightGrey para o Cálculo Pericial */
+        .forensic-col {
+            background-color: #D3D3D3; /* LightGrey */
+        }
+        
+        /* Snow para as colunas Prestação e Data */
+        .snow-col {
+            background-color: #FFFAFA !important; /* Snow */
+        }
+        
+        /* Ajuste: Remove as setas de inputs number para garantir visual limpo */
+        input[type="number"], input[type="date"] {
+            -moz-appearance: textfield; /* Remove setas em Firefox */
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none; /* Remove setas em Chrome/Safari */
+            margin: 0;
+        }
+        /* Aplica text-sm aos inputs e select (para padronizar com os labels) */
+        input[type="text"], input[type="number"], input[type="date"], select {
+            font-size: 0.875rem; /* text-sm */
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+         /* Estilização para a linha do Período 0 */
+        .initial-row {
+            /* Mantém uma cor de contraste para a linha 0, mas com as células Prestação e Data em Snow */
+            background-color: #d1e7dd; 
+            font-weight: bold;
+        }
+        /* Garantindo que o sticky da primeira coluna em Snow permaneça na cor correta */
+        .snow-col.sticky {
+             background-color: #FFFAFA !important; /* Snow */
+             z-index: 10; /* Garante que a coluna pegajosa fique sobreposta */
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Cores Principais do Botão e Foco (Maroon)
+                        primary: '#800000', 
+                        secondary: '#fcd34d', 
+                        // CORES DO TÍTULO (requisição anterior)
+                        'title-primary': '#00008B', // DarkBlue
+                        'title-secondary': '#1E90FF', // DodgerBlue
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 font-sans p-4 sm:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white shadow-2xl rounded-xl p-6 md:p-10">
+        
+        <div class="text-center mb-6 border-b pb-4">
+            <img src=data:image/png;base64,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 alt="Logo" class="w-20 h-auto mx-auto mb-2">
+            
+            <h1 class="text-3xl font-extrabold text-title-primary">Simulador de Cálculos Financeiros</h1>
+            <p class="text-sm mt-1 text-title-secondary">desenvolvido por Allan Holanda</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:col-cols-2 lg:grid-cols-3 gap-6 mb-8 p-4 border rounded-lg bg-gray-50">
+            <div>
+                <label for="valorSolicitado" class="block text-sm font-medium text-gray-700">Valor Solicitado (R$)</label>
+                <input type="text" id="valorSolicitado" value="100.000,00" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2.5" 
+                       onblur="formatInputCurrency(this)" onfocus="unformatInputCurrency(this)">
+            </div>
+
+            <div>
+                 <label for="numParcelas" class="block text-sm font-medium text-gray-700">Quantidade de Parcelas</label>
+                 <input type="number" id="numParcelas" value="8" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2.5" min="1" step="1">
+            </div>
+
+            <div>
+                 <label for="taxaJuros" class="block text-sm font-medium text-gray-700">Taxa Juros Efetiva (%) ao mês</label>
+                 <input type="number" id="taxaJuros" value="1.0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2.5" min="0.01" step="0.01">
+                <p class="text-xs text-gray-500 mt-1">Taxa efetiva mensal (ex: 1.5% ao mês). Capitalização Mensal.</p>
+            </div>
+
+            <div class="col-span-1 md:col-span-2 lg:col-span-1">
+                 <label class="block text-sm font-medium text-gray-700 mb-2">Sistema de Amortização</label>
+                <div class="flex space-x-4">
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="sistema" value="SAC" checked class="form-radio h-4 w-4 text-primary focus:ring-primary">
+                        <span class="ml-2 text-gray-700 text-sm">SAC</span>
+                    </label>
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="sistema" value="PRICE" class="form-radio h-4 w-4 text-primary focus:ring-primary">
+                        <span class="ml-2 text-gray-700 text-sm">PRICE</span>
+                    </label>
+                </div>
+            </div>
+            
+             <div>
+                 <label for="dataContratacao" class="block text-sm font-medium text-gray-700">Data de Contratação</label>
+                 <input type="date" id="dataContratacao" value="" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2.5">
+            </div>
+
+            <div>
+                 <label for="dataPrimeiraParcela" class="block text-sm font-medium text-gray-700">Data da Primeira Parcela</label>
+                 <input type="date" id="dataPrimeiraParcela" value="" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2.5">
+            </div>
+            
+        </div>
+
+        <div class="flex justify-center space-x-4 mb-8">
+            <button onclick="calculateSimulation()" id="simulateButton" class="px-6 py-3 bg-primary text-white font-bold rounded-lg shadow-md hover:bg-darkred transition duration-300 transform hover:scale-105 disabled:opacity-50" disabled>
+                <span id="loadingIndicator" class="loading-spinner hidden"></span>
+                <span id="simulateButtonText">Simular Cálculo</span>
+            </button>
+        </div>
+
+        <div class="mb-8 p-4 border rounded-lg bg-gray-50">
+            <h3 class="text-xl font-semibold text-title-primary mb-3">Cálculo do Saldo Devedor (Momento 0) - Principal Ajustado</h3>
+            <div id="explanationContent" class="text-gray-700">
+                <p class="text-sm">Realize uma simulação para visualizar o cálculo do Principal Ajustado.</p>
+            </div>
+        </div>
+        
+        <div id="resultsContainer" class="hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Resultado da Simulação</h2>
+            <div class="table-responsive bg-white rounded-lg shadow-inner mb-6">
+                <table id="simulationTable" class="min-w-full text-sm">
+                    <thead>
+                        <tr>
+                            <th class="sticky left-0 z-10" rowspan="2">Prestação</th> 
+                            <th rowspan="2">Data</th>
+                            <th colspan="4" class="text-gray-800 p-3">Cálculo Original (SAC/PRICE)</th>
+                            <th colspan="4" class="text-gray-800 p-3">Cálculo Pericial (Ajustado)</th>
+                        </tr>
+                        <tr>
+                            <th>Parcela (Original)</th>
+                            <th>Amortização (Original)</th>
+                            <th>Juros (Original)</th>
+                            <th>Saldo Devedor (Original)</th>
+                            <th>Valor Efetivamente Pago</th>
+                            <th>Novo Juros Calculado</th>
+                            <th>Nova Amortização</th>
+                            <th>Novo Saldo Devedor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="simulationBody">
+                         </tbody>
+                </table>
+            </div>
+            <div class="flex justify-center mt-4">
+                <button onclick="exportToExcel()" id="exportButton" class="px-6 py-3 bg-primary text-white font-bold rounded-lg shadow-md hover:bg-darkred transition duration-300 transform hover:scale-105 disabled:opacity-50" disabled>
+                    Exportar para Excel (CSV)
+                </button>
+            </div>
+            
+            <p id="error-message" class="text-red-500 mt-4 hidden">Ocorreu um erro nos cálculos. Verifique os valores de entrada.</p>
+        </div>
+
+    </div>
+
+    <script>
+        // Variáveis globais e constantes
+        let simulationData = [];
+        const formatter = new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        
+        const numberFormatter = new Intl.NumberFormat('pt-BR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        
+        // Constante para conversão: assume-se mês comercial
+        const DIAS_NO_PERIODO = 30;
+        // Mês comercial fixo usado como período de graça não capitalizado
+        const DIAS_PADRAO_PRIMEIRA_PARCELA = 30; 
+
+
+        /**
+         * NOVO: Retorna a data de hoje no formato YYYY-MM-DD.
+         */
+        function getTodayString() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * NOVO: Retorna a data um mês após hoje no formato YYYY-MM-DD.
+         */
+        function getOneMonthLaterString() {
+            const date = new Date();
+            // Adiciona um mês
+            date.setMonth(date.getMonth() + 1); 
+            // Ajusta o dia para a mesma lógica de 'addMonths'
+            const today = new Date();
+            if (date.getDate() !== today.getDate()) {
+                date.setDate(0); 
+            }
+            
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+        
+        function setCalculationState(isCalculating) {
+            const button = document.getElementById('simulateButton');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const buttonText = document.getElementById('simulateButtonText');
+            
+            button.disabled = isCalculating;
+            if (isCalculating) {
+                loadingIndicator.classList.remove('hidden');
+                buttonText.textContent = 'Calculando...';
+                button.classList.add('opacity-50');
+            } else {
+                loadingIndicator.classList.add('hidden');
+                buttonText.textContent = 'Simular Cálculo';
+                button.classList.remove('opacity-50');
+            }
+        }
+
+        /**
+         * Adiciona meses a uma data. Utiliza o método setMonth, respeitando a correspondência de dias (ex: dia 20 para dia 20).
+         */
+        function addMonths(date, months) {
+            const newDate = new Date(date.getTime());
+            newDate.setMonth(date.getMonth() + months);
+            if (newDate.getDate() !== date.getDate()) {
+                newDate.setDate(0); 
+            }
+            return newDate;
+        }
+        
+        /**
+         * Calcula a diferença em dias entre duas datas (date1 - date2) usando a convenção 30/360.
+         * Assume que date1 é posterior a date2.
+         */
+        function daysDifference30_360(date1, date2) {
+            let A1 = date1.getFullYear();
+            let M1 = date1.getMonth() + 1; // Mês 1-12
+            let D1 = date1.getDate();
+            
+            let A2 = date2.getFullYear();
+            let M2 = date2.getMonth() + 1; // Mês 1-12
+            let D2 = date2.getDate();
+
+            // Regra especial: se o dia for 31, usa-se 30. (Regra de mercado para 30/360)
+            if (D1 === 31) D1 = 30;
+            if (D2 === 31) D2 = 30;
+
+            const days = (A1 - A2) * 360 + (M1 - M2) * 30 + (D1 - D2);
+            
+            return days;
+        }
+
+
+        /**
+         * Converte a taxa percentual periodica (agora fixo como mensal) em fator decimal.
+         */
+        function getPeriodicInterestRate(rate) {
+            return rate / 100;
+        }
+
+        /**
+         * Formata um valor numérico para o padrão monetário brasileiro.
+         */
+        function formatCurrency(value) {
+            if (typeof value !== 'number' || isNaN(value)) return 'R$ 0,00';
+            return formatter.format(value);
+        }
+        
+        /**
+         * Formata um valor numérico para o padrão brasileiro com 6 casas decimais (para taxas).
+         */
+        function formatRate(value) {
+             if (typeof value !== 'number' || isNaN(value)) return '0,000000';
+             return value.toFixed(6).replace('.', ',');
+        }
+
+
+        /**
+         * Função robusta para converter string pt-BR em número.
+         */
+        function parseCurrency(formattedValue) {
+            if (typeof formattedValue !== 'string') return 0;
+            
+            let value = formattedValue.replace('R$', '').trim();
+            value = value.replace(/\./g, ''); 
+            value = value.replace(',', '.'); 
+            
+            return parseFloat(value) || 0;
+        }
+
+        /**
+         * Formata o valor do input (sem R$) para o padrão brasileiro (100.000,00) ao perder o foco.
+         */
+        function formatInputCurrency(inputElement) {
+            const value = parseCurrency(inputElement.value); 
+            if (!isNaN(value)) {
+                inputElement.value = numberFormatter.format(value);
+            }
+        }
+
+        /**
+         * Remove a formatação do input (de 100.000,00 para 100000.00) ao ganhar foco para facilitar a edição.
+         */
+        function unformatInputCurrency(inputElement) {
+            const numericValue = parseCurrency(inputElement.value); 
+            if (!isNaN(numericValue)) {
+                inputElement.value = numericValue.toFixed(2);
+                inputElement.select(); 
+            }
+        }
+
+        /**
+         * Implementa o cálculo PMT (Parcela Mensal) para a Tabela Price.
+         */
+        function pmt(i, n, pv) {
+            if (i === 0) return pv / n;
+            const factor = Math.pow(1 + i, n);
+            return pv * (i * factor) / (factor - 1);
+        }
+
+        /**
+         * CÁLCULO DE CARÊNCIA: Obtém o principal ajustado, usando sempre a capitalização mensal.
+         */
+        function getAdjustedPrincipal(valorSolicitado, taxaJurosDecimal) {
+            const dataContratacaoString = document.getElementById('dataContratacao').value;
+            const dataPrimeiraParcelaString = document.getElementById('dataPrimeiraParcela').value;
+
+            // Adiciona 'T00:00:00Z' para garantir que as datas sejam tratadas em UTC e evitar problemas de fuso horário
+            const dataContratacao = new Date(dataContratacaoString + 'T00:00:00Z');
+            const dataPrimeiraParcela = new Date(dataPrimeiraParcelaString + 'T00:00:00Z');
+
+            if (dataPrimeiraParcela.getTime() <= dataContratacao.getTime()) {
+                return { principalAjustado: valorSolicitado, diasCarenciaCapitalizada: 0, diasTotaisComerciais: 0 };
+            }
+            
+            // 1. Calcula o Total de Dias Comerciais (30/360)
+            const diasTotaisComerciais = daysDifference30_360(dataPrimeiraParcela, dataContratacao);
+
+            let diasCarenciaCapitalizada = 0;
+            
+            // 2. Aplica a Regra de Graça: subtrai 30 dias (1 mês comercial não capitalizado)
+            if (diasTotaisComerciais > DIAS_PADRAO_PRIMEIRA_PARCELA) { 
+                diasCarenciaCapitalizada = diasTotaisComerciais - DIAS_PADRAO_PRIMEIRA_PARCELA; 
+            } 
+            
+            diasCarenciaCapitalizada = Math.max(0, diasCarenciaCapitalizada);
+
+            // 3. Calcula a capitalização sobre o saldo devedor, USANDO SEMPRE A TAXA MENSAL (Capitalização Mensal)
+            let principalAjustado = valorSolicitado;
+
+            if (diasCarenciaCapitalizada > 0) {
+                // O expoente é: Total de Dias Capitalizados / 30 dias (Capitalização Mensal)
+                const fatorTempoCapitalizacao = diasCarenciaCapitalizada / DIAS_NO_PERIODO; 
+                
+                const fatorCapitalizacao = Math.pow(1 + taxaJurosDecimal, fatorTempoCapitalizacao);
+                principalAjustado = valorSolicitado * fatorCapitalizacao;
+            }
+
+            return { principalAjustado, diasCarenciaCapitalizada, diasTotaisComerciais };
+        }
+
+         /**
+         * Renderiza a explicação detalhada e numérica do Saldo Devedor Inicial (Principal Ajustado).
+         */
+        function renderExplanationBlock(valorSolicitado, taxaJurosDecimal, dataContratacaoStr, dataPrimeiraParcelaStr, principalAjustado, diasCarenciaCapitalizada, diasTotaisComerciais) {
+            const container = document.getElementById('explanationContent');
+            const tasaPercentual = (taxaJurosDecimal * 100).toFixed(2).replace('.', ',');
+            const valorSolicitadoFormatado = formatCurrency(valorSolicitado);
+            const principalAjustadoFormatado = formatCurrency(principalAjustado);
+            const diasTotais = diasTotaisComerciais.toFixed(0);
+            const diasCapitalizados = diasCarenciaCapitalizada.toFixed(0);
+            const fatorTempo = (diasCapitalizados / DIAS_NO_PERIODO).toFixed(4).replace('.', ',');
+            
+            let explanationHTML = `
+                <p class="mb-4 text-sm">O **Saldo Devedor no Momento 0** é o valor com o qual a dívida começa na tabela de amortização (Principal Ajustado). Ele é o resultado do ajuste do **Valor Solicitado** pela capitalização dos juros no período de carência excedente a 30 dias, utilizando a **Taxa Efetiva Mensal**.</p>
+                
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">1. Dados e Períodos:</h4>
+                <ul class="list-disc list-inside ml-4 mb-4 text-sm">
+                    <li>**Valor Solicitado (P):** ${valorSolicitadoFormatado}</li>
+                    <li>**Taxa de Juros Mensal (i):** ${tasaPercentual}% (${formatRate(taxaJurosDecimal)})</li>
+                    <li>**Data de Contratação:** ${dataContratacaoStr}</li>
+                    <li>**Data da 1ª Parcela:** ${dataPrimeiraParcelaStr}</li>
+                </ul>
+
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">2. Cálculo dos Dias de Carência Capitalizada (Convenção 30/360):</h4>
+                <div class="bg-white p-3 rounded-md border border-gray-300 overflow-x-auto mb-4">
+                    <p class="font-mono text-sm text-gray-700 mb-1">
+                        Dias Contrato (30/360) = <strong class="text-base">${diasTotais} dias</strong>
+                    </p>
+                    <p class="font-mono text-sm text-gray-700 mb-1">
+                        Dias de Carência Capitalizada (d) = Dias Contrato - 30 dias (graça)
+                    </p>
+                    <p class="font-mono text-sm text-gray-700 mb-1">
+                        d = ${diasTotais} - ${DIAS_PADRAO_PRIMEIRA_PARCELA} = <strong class="text-base text-red-700">${diasCapitalizados} dias</strong>
+                    </p>
+                </div>
+                
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">3. Fórmula e Resultado do Principal Ajustado (P'):</h4>
+                 <div class="bg-white p-3 rounded-md border border-gray-300 overflow-x-auto">
+                    <p class="font-mono text-sm text-gray-700 mb-1">
+                        P' = P × (1 + i) ^ (d / 30)
+                    </p>
+                    <p class="font-mono text-sm text-gray-700">
+                        P' = ${valorSolicitadoFormatado} × (1 + ${formatRate(taxaJurosDecimal)}) ^ (${diasCapitalizados} / ${DIAS_NO_PERIODO})
+                    </p>
+                    <p class="font-mono text-sm text-gray-700">
+                        P' = ${valorSolicitadoFormatado} × (1 + ${formatRate(taxaJurosDecimal)}) ^ (${fatorTempo})
+                    </p>
+                    <p class="font-mono text-sm text-gray-700 mt-2 font-bold text-green-700">
+                        Saldo Devedor (Momento 0): <span class="text-xl">${principalAjustadoFormatado}</span>
+                    </p>
+                </div>
+            `;
+            container.innerHTML = explanationHTML;
+        }
+
+        /**
+         * Realiza a simulação completa (Original e Pericial).
+         */
+        function calculateSimulation() {
+            setCalculationState(true); 
+            
+            try {
+                // 1. Coleta e validação dos dados de entrada
+                const valorSolicitadoInput = document.getElementById('valorSolicitado');
+                const valorSolicitado = parseCurrency(valorSolicitadoInput.value); 
+                const numParcelas = parseInt(document.getElementById('numParcelas').value) || 0;
+                const taxaJurosPercentual = parseFloat(document.getElementById('taxaJuros').value) || 0;
+                const sistema = document.querySelector('input[name="sistema"]:checked').value;
+                const dataContratacaoString = document.getElementById('dataContratacao').value; // Coleta aqui
+                const dataPrimeiraParcelaString = document.getElementById('dataPrimeiraParcela').value; // Coleta aqui
+
+                const dataPrimeiraParcela = new Date(dataPrimeiraParcelaString + 'T00:00:00Z'); 
+                const taxaJurosDecimal = getPeriodicInterestRate(taxaJurosPercentual);
+
+                // Reset
+                simulationData = [];
+                document.getElementById('simulationBody').innerHTML = '';
+                document.getElementById('resultsContainer').classList.add('hidden');
+                document.getElementById('error-message').classList.add('hidden');
+                document.getElementById('exportButton').disabled = true;
+
+                if (valorSolicitado <= 0 || numParcelas <= 0 || isNaN(dataPrimeiraParcela.getTime())) {
+                    document.getElementById('error-message').textContent = 'Por favor, preencha todos os campos obrigatórios com valores válidos.';
+                    document.getElementById('error-message').classList.remove('hidden');
+                    setCalculationState(false);
+                    return;
+                }
+
+                // 2. CÁLCULO DA CARÊNCIA E PRINCIPAL AJUSTADO
+                const { principalAjustado, diasCarenciaCapitalizada, diasTotaisComerciais } = getAdjustedPrincipal(valorSolicitado, taxaJurosDecimal);
+
+                 // 2.5. RENDERIZA EXPLICAÇÃO DO SALDO DEVEDOR INICIAL
+                renderExplanationBlock(
+                    valorSolicitado, 
+                    taxaJurosDecimal, 
+                    dataContratacaoString, 
+                    dataPrimeiraParcelaString, 
+                    principalAjustado, 
+                    diasCarenciaCapitalizada, 
+                    diasTotaisComerciais
+                );
+
+                let saldoDevedorOriginal = principalAjustado; 
+                let parcelaFixa = 0;
+                let amortizacaoFixa = 0; 
+                
+                if (sistema === 'PRICE') {
+                    // O PMT é calculado sobre o Principal Ajustado usando a taxa de juros mensal efetiva
+                    parcelaFixa = pmt(taxaJurosDecimal, numParcelas, principalAjustado);
+                } else if (sistema === 'SAC') {
+                    // A Amortização Fixa é calculada sobre o Principal Ajustado
+                    amortizacaoFixa = principalAjustado / numParcelas;
+                }
+
+
+                // 3. Loop de Cálculo da Simulação Original (SAC/PRICE)
+                for (let i = 1; i <= numParcelas; i++) {
+                    const dataParcela = addMonths(dataPrimeiraParcela, i - 1);
+
+                    const jurosOriginal = saldoDevedorOriginal * taxaJurosDecimal; // Juros mensais (taxa mensal)
+                    let amortizacaoOriginal;
+                    let parcelaOriginal;
+
+                    if (sistema === 'SAC') {
+                        amortizacaoOriginal = amortizacaoFixa;
+                        parcelaOriginal = amortizacaoOriginal + jurosOriginal;
+                    } else { 
+                        parcelaOriginal = parcelaFixa;
+                        amortizacaoOriginal = parcelaOriginal - jurosOriginal;
+                    }
+
+                    let novoSaldoDevedorOriginal = saldoDevedorOriginal - amortizacaoOriginal;
+
+                    // Ajuste de arredondamento para a última parcela
+                    if (i === numParcelas && Math.abs(novoSaldoDevedorOriginal) < 0.01) {
+                        amortizacaoOriginal += novoSaldoDevedorOriginal;
+                        parcelaOriginal = amortizacaoOriginal + jurosOriginal;
+                        saldoDevedorOriginal = 0;
+                    } else {
+                        saldoDevedorOriginal = novoSaldoDevedorOriginal;
+                    }
+                    
+                    const installment = {
+                        num: i,
+                        data: dataParcela.toLocaleDateString('pt-BR'),
+                        parcelaOriginal: parcelaOriginal,
+                        amortizacaoOriginal: amortizacaoOriginal,
+                        jurosOriginal: jurosOriginal,
+                        saldoDevedorOriginal: saldoDevedorOriginal < 0.01 && saldoDevedorOriginal > -0.01 ? 0 : saldoDevedorOriginal, 
+                        valorEfetivamentePago: parcelaOriginal, 
+                        jurosCalculadoNovo: 0,
+                        amortizacaoNova: 0,
+                        saldoDevedorNovo: 0
+                    };
+
+                    simulationData.push(installment);
+                }
+
+                // 4. Cálculo e renderização da Tabela Pericial
+                calculateAndRenderForensic(principalAjustado);
+                setCalculationState(false); 
+
+            } catch (error) {
+                console.error("Erro durante a simulação:", error);
+                document.getElementById('error-message').textContent = 'Ocorreu um erro inesperado nos cálculos. Detalhes: ' + error.message;
+                document.getElementById('error-message').classList.remove('hidden');
+                setCalculationState(false);
+            }
+        }
+
+        /**
+         * Recalcula a simulação pericial e renderiza a tabela.
+         */
+        function calculateAndRenderForensic(adjustedPrincipal) {
+            let saldoDevedorNovo = adjustedPrincipal;
+            const taxaJurosDecimal = getPeriodicInterestRate(parseFloat(document.getElementById('taxaJuros').value) || 0);
+
+            // 1. Loop de Recálculo Pericial
+            simulationData.forEach(installment => {
+                const VEP = installment.valorEfetivamentePago;
+
+                let jurosCalculadoNovo;
+                let amortizacaoNova;
+
+                // Os juros periciais são sempre calculados pela taxa mensal efetiva sobre o saldo devedor
+                if (saldoDevedorNovo > 0.01) { 
+                    jurosCalculadoNovo = saldoDevedorNovo * taxaJurosDecimal;
+                    amortizacaoNova = VEP - jurosCalculadoNovo;
+                    saldoDevedorNovo -= amortizacaoNova;
+                } else {
+                    jurosCalculadoNovo = 0;
+                    amortizacaoNova = VEP;
+                    saldoDevedorNovo -= amortizacaoNova;
+                }
+
+                // 2. Atualiza o objeto de dados
+                installment.jurosCalculadoNovo = jurosCalculadoNovo;
+                installment.amortizacaoNova = amortizacaoNova;
+                // Garante que a última parcela zere o saldo se estiver muito próximo de zero
+                installment.saldoDevedorNovo = (Math.abs(saldoDevedorNovo) < 0.01) ? 0 : saldoDevedorNovo;
+            });
+
+            // 3. Renderiza o HTML da Tabela
+            const tableBody = document.getElementById('simulationBody');
+            tableBody.innerHTML = ''; 
+
+            // Renderiza a linha do Período 0 (Tomada de Valor/Ajuste)
+            const principalRow = document.createElement('tr');
+            principalRow.className = 'initial-row';
+            principalRow.innerHTML = `
+                <td class="sticky left-0 font-medium text-gray-700 snow-col">0</td>
+                <td class="snow-col">Tomada/Ajuste</td>
+                <td class="original-col">-</td>
+                <td class="original-col">-</td>
+                <td class="original-col">-</td>
+                <td class="original-col font-bold">${formatCurrency(adjustedPrincipal)}</td>
+                <td class="forensic-col">-</td>
+                <td class="forensic-col">-</td>
+                <td class="forensic-col">-</td>
+                <td class="forensic-col font-bold">${formatCurrency(adjustedPrincipal)}</td>
+            `;
+            tableBody.appendChild(principalRow);
+
+            // Renderiza as parcelas (Período 1 em diante)
+            simulationData.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition duration-150';
+
+                // Aplica snow-col na coluna Prestação e Data
+                let htmlContent = `
+                    <td class="sticky left-0 font-medium text-gray-700 snow-col">${item.num}</td>
+                    <td class="snow-col">${item.data}</td>
+                `;
+
+                // Aplica original-col (Gainsboro) nas colunas de valor
+                htmlContent += `
+                    <td class="original-col">${formatCurrency(item.parcelaOriginal)}</td>
+                    <td class="original-col">${formatCurrency(item.amortizacaoOriginal)}</td>
+                    <td class="original-col">${formatCurrency(item.jurosOriginal)}</td>
+                    <td class="original-col font-bold">${formatCurrency(item.saldoDevedorOriginal)}</td>
+                `;
+
+                // Class para destacar saldo devedor negativo (pericial)
+                const sdnClass = item.saldoDevedorNovo < 0.01 && item.saldoDevedorNovo > -0.01 ? 'text-green-600 font-bold' : (item.saldoDevedorNovo < 0 ? 'text-red-600 font-bold' : 'text-green-600 font-bold');
+
+                // Aplica forensic-col (LightGrey) nas colunas de valor
+                htmlContent += `
+                    <td class="forensic-col">
+                        <input type="text" 
+                               value="${numberFormatter.format(item.valorEfetivamentePago)}"
+                               onblur="formatInputCurrency(this)" onfocus="unformatInputCurrency(this)"
+                               onchange="updateVEP(${item.num}, this.value)"
+                               class="vep-input w-full text-right p-1 rounded-md border border-secondary focus:ring-secondary focus:border-secondary text-sm">
+                    </td>
+                    <td class="forensic-col">${formatCurrency(item.jurosCalculadoNovo)}</td>
+                    <td class="forensic-col">${formatCurrency(item.amortizacaoNova)}</td>
+                    <td class="forensic-col ${sdnClass}">${formatCurrency(item.saldoDevedorNovo)}</td>
+                `;
+
+                row.innerHTML = htmlContent;
+                tableBody.appendChild(row);
+            });
+
+            document.getElementById('resultsContainer').classList.remove('hidden');
+            document.getElementById('exportButton').disabled = false;
+        }
+
+        /**
+         * Atualiza o Valor Efetivamente Pago (VEP) e recalcula toda a tabela pericial.
+         */
+        function updateVEP(installmentNum, value) {
+            const index = installmentNum - 1;
+            const newValue = parseCurrency(value); 
+
+            if (index >= 0 && index < simulationData.length) {
+                simulationData[index].valorEfetivamentePago = newValue;
+
+                // Recalcula o Principal Ajustado 
+                const valorSolicitado = parseCurrency(document.getElementById('valorSolicitado').value);
+                const taxaJurosDecimal = getPeriodicInterestRate(parseFloat(document.getElementById('taxaJuros').value) || 0);
+                
+                const { principalAjustado, diasCarenciaCapitalizada, diasTotaisComerciais } = getAdjustedPrincipal(valorSolicitado, taxaJurosDecimal);
+                
+                // Recalcula a tabela pericial e atualiza o bloco de explicação
+                renderExplanationBlock(
+                    valorSolicitado, 
+                    taxaJurosDecimal, 
+                    document.getElementById('dataContratacao').value, 
+                    document.getElementById('dataPrimeiraParcela').value, 
+                    principalAjustado, 
+                    diasCarenciaCapitalizada, 
+                    diasTotaisComerciais
+                );
+                
+                calculateAndRenderForensic(principalAjustado);
+            }
+        }
+
+
+        /**
+         * Exporta os dados da simulação (Original + Pericial) para um arquivo CSV, 
+         * contendo APENAS os valores calculados, sem fórmulas.
+         */
+        function exportToExcel() {
+            const customAlert = (message) => {
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50';
+                modal.innerHTML = `
+                    <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full">
+                        <h3 class="text-lg font-semibold mb-3 text-primary">Aviso</h3>
+                        <p>${message}</p>
+                        <button onclick="this.parentNode.parentNode.remove()" class="mt-4 px-4 py-2 bg-primary text-white rounded hover:bg-darkred">OK</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            };
+
+
+            if (simulationData.length === 0) {
+                customAlert("Nenhum dado para exportar. Por favor, realize a simulação primeiro.");
+                return;
+            }
+
+            const valorSolicitado = parseCurrency(document.getElementById('valorSolicitado').value);
+            const numParcelas = parseInt(document.getElementById('numParcelas').value) || 0;
+            const taxaJurosPercentual = parseFloat(document.getElementById('taxaJuros').value) || 0;
+            const sistema = document.querySelector('input[name="sistema"]:checked').value;
+            const taxaJurosDecimal = getPeriodicInterestRate(taxaJurosPercentual);
+            
+            // 1. Recálculo dos parâmetros essenciais
+            const { principalAjustado, diasCarenciaCapitalizada } = getAdjustedPrincipal(valorSolicitado, taxaJurosDecimal);
+
+            let parcelaFixa = 0;
+            let amortizacaoFixa = 0; 
+            
+            if (sistema === 'PRICE') {
+                parcelaFixa = pmt(taxaJurosDecimal, numParcelas, principalAjustado);
+            } else if (sistema === 'SAC') {
+                amortizacaoFixa = principalAjustado / numParcelas;
+            }
+            
+            const fixedValue = sistema === 'PRICE' ? parcelaFixa : amortizacaoFixa;
+            const fixedLabel = sistema === 'PRICE' ? 'Parcela Fixa (PRICE)' : 'Amortização Fixa (SAC)';
+
+
+            const separator = ';'; 
+            
+            // ----------------------------------------------------
+            // 1. Linhas de Parâmetros e Descrição (Auxiliares)
+            // ----------------------------------------------------
+            let csv = '';
+            
+            // Linha 1: Descrição dos Parâmetros
+            csv += `Parâmetro;Taxa Juros Mensal (Decimal);Principal Ajustado;Dias Carência Capitalizada (Base 30/360);${fixedLabel};Valor Solicitado\n`;
+
+            // Linha 2: Valores dos Parâmetros (APENAS VALORES)
+            const paramRow = [
+                "VALOR",
+                taxaJurosDecimal.toFixed(8).replace('.', ','), 
+                principalAjustado.toFixed(2).replace('.', ','), // VALOR
+                diasCarenciaCapitalizada.toFixed(0),
+                fixedValue.toFixed(2).replace('.', ','),
+                valorSolicitado.toFixed(2).replace('.', ',')
+            ];
+            csv += paramRow.join(separator) + '\n';
+            
+            // Linha 3: Vazia (Separador)
+            csv += '\n';
+
+
+            // ----------------------------------------------------
+            // 2. Cabeçalhos da Tabela (Linha 4 e 5)
+            // ----------------------------------------------------
+            
+            // Linha 4 (Cabeçalho de Colunas Agrupadas)
+            const headerRow4 = [
+                "Prestação", "Data",
+                "Cálculo Original (SAC/PRICE)", "", "", "",
+                "Cálculo Pericial (Ajustado)", "", "", ""
+            ];
+            csv += headerRow4.join(separator) + '\n';
+            
+            // Linha 5 (Cabeçalho Detalhado)
+            const headers = [
+                "Prestação", "Data",
+                "Parcela (Original)", "Amortização (Original)", "Juros (Original)", "Saldo Devedor (Original)",
+                "Valor Efetivamente Pago", "Juros Calculado Novo", "Nova Amortização", "Novo Saldo Devedor"
+            ];
+            csv += headers.join(separator) + '\n';
+            
+            // ----------------------------------------------------
+            // 3. Linha do Período 0 (Tomada de Valor/Ajuste) - APENAS VALORES
+            // ----------------------------------------------------
+            
+            const principalAjustadoFormatted = principalAjustado.toFixed(2).replace('.', ',');
+            const rowZero = [
+                "0", "Tomada/Ajuste",
+                "-", "-", "-", principalAjustadoFormatted, // VALOR
+                "-", "-", "-", principalAjustadoFormatted  // VALOR
+            ];
+            csv += rowZero.join(separator) + '\n';
+
+
+            // ----------------------------------------------------
+            // 4. Linhas das Parcelas (A partir da Linha 7) - APENAS VALORES
+            // ----------------------------------------------------
+
+            simulationData.forEach(item => {
+
+                // Dados de identificação
+                const initialData = [
+                    item.num,
+                    `"${item.data}"`, 
+                ];
+                
+                // --- Valores do Cálculo Original (SAC/PRICE) ---
+                const originalValues = [
+                    item.parcelaOriginal.toFixed(2).replace('.', ','),
+                    item.amortizacaoOriginal.toFixed(2).replace('.', ','),
+                    item.jurosOriginal.toFixed(2).replace('.', ','),
+                    item.saldoDevedorOriginal.toFixed(2).replace('.', ',')
+                ];
+
+                // --- Valores do Cálculo Pericial (Ajustado) ---
+                const forensicValues = [
+                    item.valorEfetivamentePago.toFixed(2).replace('.', ','),
+                    item.jurosCalculadoNovo.toFixed(2).replace('.', ','),
+                    item.amortizacaoNova.toFixed(2).replace('.', ','),
+                    item.saldoDevedorNovo.toFixed(2).replace('.', ',')
+                ];
+
+                const row = initialData.concat(originalValues).concat(forensicValues);
+                csv += row.join(separator) + '\n';
+            });
+
+            // 5. Cria o blob e faz o download
+            const blob = new Blob(["\uFEFF", csv], { type: 'text/csv;charset=utf-8;' }); 
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'simulacao_pericial_valores_estaticos.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            customAlert('Dados exportados com sucesso! O arquivo "simulacao_pericial_valores_estaticos.csv" contém apenas os valores calculados.');
+        }
+        
+        // Adiciona um listener para habilitar o botão "Simular Cálculo" após o carregamento inicial dos inputs
+        document.addEventListener('DOMContentLoaded', () => {
+            const valorSolicitado = document.getElementById('valorSolicitado');
+            const numParcelas = document.getElementById('numParcelas');
+            const dataContratacao = document.getElementById('dataContratacao');
+            const taxaJuros = document.getElementById('taxaJuros');
+            const dataPrimeiraParcela = document.getElementById('dataPrimeiraParcela');
+            const simulateButton = document.getElementById('simulateButton');
+
+            // --- NOVO: Configuração das Datas Padrão ---
+            dataContratacao.value = getTodayString();
+            dataPrimeiraParcela.value = getOneMonthLaterString();
+            // ------------------------------------------
+
+            const checkInputs = () => {
+                const isValid = parseCurrency(valorSolicitado.value) > 0 && 
+                                parseInt(numParcelas.value) > 0 && 
+                                parseFloat(taxaJuros.value) >= 0.01 &&
+                                dataContratacao.value.length > 0 && 
+                                dataPrimeiraParcela.value.length > 0;
+                simulateButton.disabled = !isValid;
+                return isValid; 
+            };
+
+            // Adiciona listeners para garantir que o botão só fique ativo com valores válidos
+            // e para recalcular ao mudar os inputs
+            [valorSolicitado, numParcelas, dataContratacao, taxaJuros, dataPrimeiraParcela].forEach(input => {
+                input.addEventListener('input', () => {
+                    if (checkInputs()) {
+                        calculateSimulation();
+                    }
+                });
+            });
+
+            // Simula o cálculo inicial ao carregar a página
+            if (checkInputs()) {
+                 calculateSimulation();
+            }
+
+            // Garante que o input Valor Solicitado seja formatado na carga inicial (onload)
+            formatInputCurrency(valorSolicitado);
+        });
+    </script>
+</body>
+</html>
